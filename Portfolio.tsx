@@ -36,6 +36,7 @@ function Contact(){
 const form="https://docs.google.com/forms/d/e/1FAIpQLSezRsE9CxnsODDYNpgJ9jJfLdhrzgzD1KYKGbe07ES906w4vQ/";
 return <form action={form+"formResponse"} method="post" target="_blank" rel="noopener noreferrer" className="contact-form">
 <div className="form-row"><label>Name<input name="entry.163911015" placeholder="Your name" required minLength={2} maxLength={100}/></label><label>Email<input type="email" name="entry.1474918744" placeholder="you@company.com" required maxLength={254}/></label></div>
+<label>Contact Number (optional)<input type="tel" autoComplete="tel" name="entry.936406113" placeholder="Include country code, e.g. +91" maxLength={32}/></label>
 <label>Subject<input name="entry.1395661731" placeholder="Opportunity or collaboration" required minLength={2} maxLength={140}/></label>
 <label>Message<textarea name="entry.31698184" rows={4} placeholder="Tell me what you’re working on..." required minLength={10} maxLength={3000}/></label>
 <p className="privacy">Google Forms stores your message privately so I can reply. Check the confirmation in the new tab after sending.</p>
