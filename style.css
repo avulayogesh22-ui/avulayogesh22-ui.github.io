@@ -78,6 +78,8 @@ figure,ol,ul,pre,blockquote{margin:0}button{padding:0}figure{min-width:0}img{hei
 .repo{padding:12px 2px;align-self:flex-start}
 .repo:hover,.altlink:hover{text-decoration:underline}
 .deck-nav{display:none}
+#credentials h2{font-size:clamp(36px,6vw,94px)}
+#credentials .cert-info p{line-height:1.6}
 .cert-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
 .cert-tabs button{padding:10px 16px;font-size:14px;border:1px solid #393e43;border-radius:30px;background:transparent;color:var(--ink)}
 .cert-tabs button:hover{border-color:var(--accent)}
