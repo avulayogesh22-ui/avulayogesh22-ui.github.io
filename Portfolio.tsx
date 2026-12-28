@@ -44,10 +44,21 @@ return <form action={form+"formResponse"} method="post" target="_blank" rel="noo
 }
 function Credentials(){
 const [group,choose]=useState("Featured");
-return <section id="credentials" className="section"><div className="section-heading"><div><span className="eyebrow">PROFESSIONAL DEVELOPMENT</span><h2>Credentials <em>&amp; training.</em></h2></div><p>My focus is embedded engineering, from analog sensors to AI on small computers.</p></div>
-<div className="filters">{["Featured","All (10)","Embedded","AI & cloud","Analytics","Participation"].map(g=><button key={g} aria-pressed={g===group} className={g===group?"active":""} onClick={()=>choose(g)}>{g}</button>)}</div>
-<div className="cert-grid">{credentials.map(([file,issuer,title,desc,link,category],i)=>(group==="Featured"?i<3:group==="All (10)"||category===group)&&<article key={file}><span className="eyebrow">{issuer}</span><h3>{title}</h3><p>{desc}</p><a target="_blank" rel="noopener noreferrer" href={"/certificates/"+file+".pdf"}>{link}</a></article>)}</div>
-<div className="training"><div><span className="eyebrow">NSIC training</span><h3>Embedded Systems &amp; IoT</h3><p>I started training in Arduino sensor interfacing, automation and industrial IoT.</p></div><div><a className="altlink" href="/projects/robot/">Explore my robot’s control logic ↗</a><br/><a className="altlink" href={LINKEDIN+"recent-activity/all/"} target="_blank" rel="noreferrer">Browse my LinkedIn posts ↗</a></div></div>
+return <section id="credentials" className="section"><div className="section-heading"><div><span className="eyebrow">PROFESSIONAL DEVELOPMENT</span><h2>Credentials &amp; <em>training.</em></h2></div><p>My focus is embedded engineering, from analog sensors to AI on small computers.</p></div>
+<div className="cert-tabs" role="group" aria-label="Filter credentials">{["Featured","All (10)","Embedded","AI & cloud","Analytics","Participation"].map(g=><button key={g} aria-pressed={g===group} className={g===group?"active":""} onClick={()=>choose(g)}>{g}</button>)}</div>
+<div className="cert-grid" aria-live="polite">
+  {credentials.map(([file,issuer,title,desc,link,category],i)=>
+    (group==="Featured" ? i<3 : group==="All (10)" || category===group) &&
+    <a className="cert-file" key={file} target="_blank" rel="noopener noreferrer" href={"/certificates/"+file+".pdf"}>
+      <div className="cert-paper"><img loading="lazy" src={"/certificates/"+file+".webp"} alt={title+" certificate for Avula Yogesh"}/></div>
+      <div className="cert-info"><small>{issuer}</small><h3>{title}</h3><p>{desc}</p><strong>{link}</strong></div>
+    </a>)}
+</div>
+<div className="activity-list"><article><span>NSIC training</span><div>
+  <h4>Embedded Systems &amp; IoT</h4><p>I started training in Arduino sensor interfacing, automation and industrial IoT.</p>
+  <a href="/projects/robot/">Explore my robot’s control logic ↗</a>
+</div></article></div>
+<a className="outline" href={LINKEDIN+"recent-activity/all/"} target="_blank" rel="noreferrer">Browse my LinkedIn posts ↗</a>
 </section>}
 export default function Portfolio(){
  const [slide,setSlide]=useState(0);const [filter,setFilter]=useState("All work"),[currentProject,setProject]=useState<Project|null>(null),[selectedSkill,setSelectedSkill]=useState(0),[menu,setMenu]=useState(false),[shareText,setShareText]=useState("Share portfolio"),[intro,setIntro]=useState(false);
