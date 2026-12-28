@@ -107,3 +107,45 @@ figure,ol,ul,pre,blockquote{margin:0}button{padding:0}figure{min-width:0}img{hei
 details.firmware summary{cursor:pointer;color:#ffad76;font-weight:600;padding:12px 0}
 .case-hero .outline{margin-top:12px}
 @media(max-width:680px){.project-wrap:not(.current){display:none}.deck-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px}.deck-nav button{padding:10px 14px}.nav.open{overflow:auto;max-height:80dvh}}
+
+/* Keep the project frames stable before lazy images arrive. */
+img.project-artwork{display:block;object-fit:cover;min-width:0;min-height:0}
+.feature-photo img.project-artwork{position:static;object-position:center;aspect-ratio:1}
+.project-image img.project-artwork{filter:none}
+.detail-images a:first-child{grid-column:1/-1}
+.detail-images a:not(:first-child) img{height:230px}
+.photo-jump{flex-basis:100%;padding:10px 0}
+.plans summary{cursor:pointer;color:var(--accent);font-weight:600;padding:12px 0}
+.plans[open] summary{margin-bottom:18px}
+.receipt{color:#a2e6db;font-size:15px}
+.receipt:empty{display:none}
+.skip{position:fixed;top:-100px;left:8px;padding:10px;background:#101116;color:white;z-index:120}
+.skip:focus{top:8px}
+summary:focus-visible{outline:2px solid var(--accent)}
+.contact-form input::placeholder,.contact-form textarea::placeholder{color:#a6a8ac}
+.case-content>div,.case-hero>div,.feature-body,.contact>*,.skills-layout>*,.resume-document{min-width:0;overflow-wrap:anywhere}
+.contact-form input,.contact-form textarea{min-width:0}
+.case-hero .primary,.case-hero .outline,.firmware a{max-width:100%;white-space:normal}
+@media(max-width:760px){
+ .nav.open a,.pcb-controls button,.skill-select button,.tabs button,.deck-nav button,.cert-tabs button,.case-header .outline{min-height:44px}
+ .nav.open a{display:flex;align-items:center}
+ .project-bottom,.case-footer{flex-wrap:wrap;gap:10px}
+ .case-header{gap:8px}.case-back{font-size:14px}
+ .hero-actions>a{padding-inline:15px}
+ .hero-links,.contact-links{flex-wrap:wrap}
+ .filters button{padding-inline:12px}
+ .case-header .outline{padding-inline:10px}
+ .section-heading h2,.about h2,.contact h2,.feature-body h3,.skill-detail h3,.resume-document h1{overflow-wrap:anywhere}
+ .firmware pre{font-size:13px}
+ .contact-form input,.contact-form textarea{font-size:16px}
+ .hero-content{animation:none}
+}
+@media(max-width:380px){
+ .hero-role{font-size:4.35vw}
+ .availability{font-size:9px}
+ .section-heading h2,.about h2,.contact h2,#credentials h2{font-size:10.4vw}
+ .feature-body{padding:18px}
+ .feature-body h3{font-size:34px}
+ .resume-document{padding:20px}
+ .case-header .logo{font-size:23px}
+}

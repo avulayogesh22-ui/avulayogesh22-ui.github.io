@@ -1,0 +1,80 @@
+// Smoke-test the generated public files in a clean browser before publishing.
+import { chromium } from 'playwright-core';
+import { createServer } from 'node:http';
+import { readFileSync, appendFileSync, readdirSync } from 'node:fs';
+import { extname, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+const root=resolve('dist');
+for(const file of readdirSync(root+'/firmware').filter(f=>f.endsWith('.c'))){
+  execFileSync('gcc',['-std=c11','-DTEST','-Wall','-Wextra','-Werror',root+'/firmware/'+file,'-o','./check-c']);
+  execFileSync('./check-c');
+}
+const server=createServer((req,res)=>{
+  const path=new URL(req.url,'http://localhost').pathname;
+  const file=resolve(root,'.'+path+(path.endsWith('/')?'index.html':''));
+  if(!file.startsWith(root+'/'))return res.writeHead(404).end();
+  try{
+    const bytes=readFileSync(file);
+    const type={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg'}[extname(file)];
+    res.writeHead(200,{'Content-Type':type||'application/octet-stream'}).end(bytes);
+  }catch{res.writeHead(404).end()}
+});
+await new Promise(done=>server.listen(0,'127.0.0.1',done));
+const origin='http://127.0.0.1:'+server.address().port;
+const report=['### Portfolio browser checks','Chrome on Linux. Cold cache, local uncompressed files, simulated 10 Mbps / 80 ms latency. Times in ms.',''];
+let browser;
+try{
+ browser=await chromium.launch({channel:'chrome',headless:true});
+ for(const width of [320,390,430,768,1366]){
+  const mobile=width<760;
+  const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile});
+  page.setDefaultTimeout(7000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
+  const session=await page.context().newCDPSession(page);
+  await session.send('Network.enable');
+  await session.send('Network.emulateNetworkConditions',{offline:false,latency:80,downloadThroughput:1250000,uploadThroughput:500000});
+  await page.addInitScript(()=>{
+    window.lcp=0;
+    new PerformanceObserver(list=>window.lcp=list.getEntries().at(-1).startTime).observe({type:'largest-contentful-paint',buffered:true});
+  });
+  await page.goto(origin+'/');
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(450);
+  const metrics=await page.evaluate(()=>[performance.getEntriesByName('first-contentful-paint')[0]?.startTime,window.lcp,performance.getEntriesByType('navigation')[0].loadEventEnd,performance.getEntriesByType('resource').reduce((s,r)=>s+r.transferSize,0)/1024].map(Math.round));
+  const layout=async()=>page.evaluate(()=>{
+   const vw=document.documentElement.clientWidth;
+   return [document.documentElement.scrollWidth-vw,...[...document.querySelectorAll('h1,h2,h3,button,a,input,textarea,.project-card')].filter(e=>{
+     const b=e.getBoundingClientRect();return b.width>0&&!e.matches('.skip')&&(b.left< -2||b.right>vw+2);
+   }).map(e=>e.className||e.tagName).slice(0,6)];
+  });
+  const home=await layout();
+  const test=async(sel)=>page.locator(sel).click();
+  if(mobile){
+    await test('.menu');assert.equal(await page.locator('.nav.open a').count(),6);
+    await test('.nav a[href="#projects"]');
+    await test('.deck-nav button:last-child');
+    assert.equal(await page.locator('.project-wrap.current h3').innerText(),'Smart Home Automation');
+  }
+  await test('.cert-tabs button:nth-child(2)');
+  assert.equal(await page.locator('.cert-file').count(),10);
+  await test('.plans summary');
+  assert.equal(await page.locator('input[type=tel]').evaluate(e=>e.required),false);
+  const expanded=await layout();
+  await page.goto(origin+'/projects/robot/');
+  await test('.firmware summary');
+  const robot=await layout();
+  await page.getByText('Test timeout',{exact:true}).click();
+  assert.equal(await page.locator('.telemetry strong').innerText(),'STOP');
+  await page.goto(origin+'/resume/');
+  const resume=await layout();
+  const result=width+'px FCP/LCP/load/resource KiB '+metrics.join('/')+' overflow home/expanded/robot/resume '+JSON.stringify([home,expanded,robot,resume])+' errors '+JSON.stringify(errors);
+  console.log(result);report.push('- '+result);
+  await page.close();
+ }
+}finally{
+ if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,report.join('\n')+'\n');
+ await browser?.close();server.close();
+}
