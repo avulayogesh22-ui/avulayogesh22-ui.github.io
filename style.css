@@ -149,3 +149,41 @@ summary:focus-visible{outline:2px solid var(--accent)}
  .resume-document{padding:20px}
  .case-header .logo{font-size:23px}
 }
+
+/* Homepage portrait and controls */
+.hero{padding-block:25px 80px;gap:18px}
+.hero-profile,.hero-content{min-width:0}
+.hero-role{font-size:min(2.1vw,29px)}
+.hero-copy{max-width:455px;text-wrap:balance;color:#c3c2c4}
+.hero-profile .portrait-stage{height:min(39vw,510px);min-height:0}
+.hero-profile .portrait-frame{width:min(76%,32vw,380px);height:94%}
+.hero-profile .hero-actions,.hero-profile .hero-links{position:relative;z-index:2;width:min(100%,392px);margin:10px auto 0;flex-wrap:nowrap;gap:10px}
+.hero-profile .hero-actions{margin-top:22px}
+.hero-profile .hero-actions a{flex:1;padding:12px 4px;font-size:15px;min-height:51px}
+.hero-profile .hero-links{justify-content:space-between;color:#e3e0db;font-size:15px}
+.hero-links :is(a,button),.hero-footer a{display:inline-flex;align-items:center;gap:5px;min-height:44px}
+.hero-links span,.hero-footer a span{font:1.4em/1 Arial,sans-serif;color:var(--accent)}
+.hero-footer a{gap:10px;color:#eee}
+.hero-footer a span{font-size:26px}
+@media(prefers-reduced-motion:no-preference){
+ .hero-footer a span{animation:scrollHint 2s ease-in-out infinite}
+ @keyframes scrollHint{50%{transform:translateY(4px)}}
+}
+@media(max-width:950px){
+ .hero-footer>span{display:none}
+ .hero-profile .hero-links{font-size:14px}
+}
+@media(max-width:760px){
+ .hero{padding:30px 6vw 77px;gap:14px}
+ .hero-intro{margin:18px 0 0;font-size:26px}
+ .hero h1{margin:10px 0 20px}
+ .hero-role{font-size:min(4.52vw,23px);margin:0}
+ .hero-copy{margin:14px 0 0;font-size:min(4.1vw,18px);line-height:1.5;text-wrap:pretty}
+ .hero .availability{font-size:min(2.55vw,12px)}
+ .hero-profile .portrait-stage{height:min(102vw,500px)}
+ .hero-profile .portrait-frame{width:76%}
+ .hero-profile .portrait-caption{bottom:6%;font-size:min(2.8vw,11px);letter-spacing:.05em}
+ .hero-profile .hero-actions a{font-size:min(3.84vw,16px)}
+ .hero-profile .hero-links{font-size:min(3.6vw,16px);gap:5px}
+ .hero-footer{height:70px;font-size:min(2.65vw,13px);gap:5px;letter-spacing:.04em}
+}

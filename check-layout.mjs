@@ -51,6 +51,15 @@ try{
    }).map(e=>e.className||e.tagName).slice(0,6)];
   });
   const home=await layout();
+  const hero=await page.evaluate(()=>{
+    const box=s=>document.querySelector('.hero '+s).getBoundingClientRect();
+    const row=s=>new Set([...document.querySelectorAll('.hero '+s+' > *')].map(e=>Math.round(e.getBoundingClientRect().top))).size===1;
+    return {order:box('.portrait-frame').bottom<=box('.hero-actions').top && box('.hero-actions').bottom<=box('.hero-links').top && box('.hero-links').bottom<=box('.hero-footer').top+1,
+      rows:row('.hero-actions') && row('.hero-links'),
+      headline:Math.round(box('.hero-role').height/parseFloat(getComputedStyle(document.querySelector('.hero-role')).lineHeight))};
+  });
+  report.push('- '+width+'px homepage '+JSON.stringify(hero));
+  assert.ok(hero.order && hero.rows, JSON.stringify(hero));
   const test=async(sel)=>page.locator(sel).click();
   if(mobile){
     await test('.menu');assert.equal(await page.locator('.nav.open a').count(),6);
