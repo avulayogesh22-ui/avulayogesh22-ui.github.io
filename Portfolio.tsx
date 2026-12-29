@@ -65,6 +65,27 @@ return <section id="credentials" className="section"><div className="section-hea
 </section>}
 export default function Portfolio(){
  const [slide,setSlide]=useState(0);const [filter,setFilter]=useState("All work"),[currentProject,setProject]=useState<Project|null>(null),[selectedSkill,setSelectedSkill]=useState(0),[menu,setMenu]=useState(false),[shareText,setShareText]=useState("Share portfolio"),[intro,setIntro]=useState(false);
+ const drag=useRef<{x:number,y:number,t:number,id:number,active:boolean}|null>(null);
+ const [mobile,setMobile]=useState(false);
+ useEffect(()=>{
+   const mq=matchMedia('(max-width:680px)');
+   const sync=()=>setMobile(mq.matches);
+   sync();mq.addEventListener('change',sync);
+   return ()=>mq.removeEventListener('change',sync);
+ },[]);
+ const moveSlide=(delta:number)=>setSlide(n=>Math.max(0,Math.min(shown.length-1,n+delta)));
+ function finishSwipe(e:React.PointerEvent<HTMLDivElement>){
+   const g=drag.current;
+   if(!g||g.id!==e.pointerId)return;
+   drag.current=null;
+   const el=e.currentTarget;
+   el.classList.remove('dragging');
+   el.style.removeProperty('--shift');
+   el.style.removeProperty('--turn');
+   if(!g.active||e.type!=='pointerup')return;
+   const dx=e.clientX-g.x;
+   if(Math.abs(dx)>el.clientWidth*.15||(Math.abs(dx)>22&&performance.now()-g.t<220))moveSlide(dx<0?1:-1);
+ }
  const shown=projects.filter(p=>filter==="All work"||p.category===filter);const progress=useRef<HTMLDivElement>(null);
  useEffect(()=>{const update=()=>{if(progress.current)progress.current.style.width=(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)*100)+"%"};window.addEventListener("scroll",update,{passive:true});update();return()=>window.removeEventListener("scroll",update)},[]);
  useEffect(()=>{const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("visible");observer.unobserve(e.target)}}),{threshold:0});document.querySelectorAll(".reveal").forEach(e=>observer.observe(e));return()=>observer.disconnect()},[]);
@@ -83,7 +104,62 @@ export default function Portfolio(){
   <section id="projects" className="section projects-section"><div className="section-heading reveal"><div><span className="eyebrow">ENGINEERING LAB</span><h2>Ideas into <em>reality.</em></h2></div><p>From sensor signals to physical motion. Explore documented prototypes, firmware logic and interactive system models.</p></div>
   <article className="feature"><div className="feature-photo concept-feature"><ProjectArt project={projects[0]}/><span>3D CONCEPT ILLUSTRATION</span></div><div className="feature-body"><span className="eyebrow">FEATURED PROJECT / ROBOTICS</span><h3>Human Following<br/>Robot<span>.</span></h3><p>{projects[0].summary}</p><div className="tags">{projects[0].tags.map(t=><span key={t}>{t}</span>)}</div><div className="feature-actions"><a className="primary" href="/projects/robot/">Explore project</a><button className="outline" onClick={()=>setProject(projects[0])}>Quick preview</button><a className="altlink photo-jump" href="/projects/robot/#photos">Prototype photos ↗</a></div></div></article>
   <div className="filter-line"><div className="filters" aria-label="Project filters">{filters.map(f=><button aria-pressed={filter===f} className={filter===f?"active":""} key={f} onClick={()=>{setSlide(0);setFilter(f)}}>{f}</button>)}</div><span>{projects.filter(p=>filter==="All work"||p.category===filter).length} PROJECTS</span></div>
-  <div className="project-grid">{shown.map((p,i)=><article key={p.id} className={"project-wrap "+(slide===i?"current":"")}><a className="project-card" href={"/projects/"+p.id+"/"}><div className="project-image project-concept"><ProjectArt project={p}/><span>3D CONCEPT ILLUSTRATION</span></div><div className="card-content"><span className="category">{p.category} · {p.status}</span><h3>{p.title}</h3><p>{p.summary}</p><div className="project-bottom"><span>{p.tags.slice(0,2).join(" / ")}</span><strong>View details</strong></div></div></a><a className="repo" href={repo(p.id)} target="_blank" rel="noopener noreferrer" aria-label={"Open "+p.title+" on GitHub"}>GitHub ↗</a></article>)}</div><div className="deck-nav"><button className="outline" disabled={!slide} onClick={()=>setSlide(slide-1)}>Previous</button><span aria-live="polite">{slide+1} / {shown.length}</span><button className="outline" disabled={slide>=shown.length-1} onClick={()=>setSlide(slide+1)}>Next</button></div></section>
+  <style>{`
+@media(max-width:680px) and (prefers-reduced-motion:no-preference){@keyframes ayEnter{from{opacity:.65;transform:perspective(900px) rotateY(12deg) scale(.94)}}}
+.swipe-tip,.swipe-dots,.edge-art{display:none}
+@media(max-width:680px){
+#projects .project-grid{position:relative;min-width:0;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;cursor:grab;margin:0 -5%;padding:0 9%;--shift:0px;--turn:0deg}
+.project-grid .current,.edge-art{transition:transform .3s ease-out;transform:perspective(850px) translateX(var(--shift)) rotateY(var(--turn));border-radius:18px;background:#121418;border:1px solid #34363d;overflow:hidden}
+.project-grid.dragging>*{transition:none}
+.project-grid .project-card{border:none;background:none;transform:none}
+.project-grid .project-image.project-concept{aspect-ratio:1.16}
+.project-grid .card-content{padding:16px;gap:8px}
+.project-grid .card-content h3{font-size:clamp(20px,5.7vw,26px)}
+.project-grid .project-bottom{padding:15px 0 0}
+.project-bottom strong{font-size:14px}
+.project-grid .project-bottom span{display:none}
+.project-grid .repo{position:absolute;right:16px;bottom:1px;padding:14px 0}
+.edge-art{display:block;position:absolute;width:82%;inset:0 auto 0 9%;opacity:.58;transform:perspective(920px) translateX(calc(var(--side)*96% + var(--shift))) rotateY(calc(var(--side)*-19deg + var(--turn))) scale(.92)}
+.edge-art img{width:100%;aspect-ratio:1.16;object-fit:cover}
+.deck-nav{width:90%;margin-inline:auto}
+.deck-nav button.outline{padding:0;width:44px;height:44px;border-radius:50%;font-size:22px;min-width:44px}
+.deck-nav button:last-child:enabled,.swipe-dots i.active{background:var(--accent);color:#090909}
+.deck-nav button:disabled{opacity:.35}
+.deck-nav span{font:12px monospace;white-space:nowrap}
+.swipe-dots{display:flex;gap:4px}
+.swipe-dots i{width:5px;height:5px;background:#555;border-radius:4px}
+.swipe-dots i.active{width:16px}
+.swipe-tip{display:block;text-align:center;font-size:13px;margin-top:15px;color:#bbb}
+}
+@media(prefers-reduced-motion:reduce){.project-grid .current,.edge-art{transition:none!important;--turn:0deg!important}}
+`}</style>
+  <div key={filter} className="project-grid" onDragStart={e=>{if(mobile)e.preventDefault()}}
+   onPointerDown={e=>{
+    if(!mobile||!e.isPrimary||e.button!==0||shown.length<2)return;
+    drag.current={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,active:false};
+   }}
+   onPointerMove={e=>{
+    const g=drag.current,el=e.currentTarget;
+    if(!g||g.id!==e.pointerId)return;
+    const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    if(!g.active){
+     if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+     if(Math.abs(dy)>Math.abs(dx)){drag.current=null;return}
+     g.active=true;el.setPointerCapture(g.id);el.classList.add('dragging');
+    }
+    const limit=el.clientWidth*.72;
+    const x=Math.max(-limit,Math.min(limit,dx))*((dx>0&&!slide)||(dx<0&&slide===shown.length-1) ? 0.16 : 1);
+    el.style.setProperty('--shift',x+'px');el.style.setProperty('--turn',x/limit*16+'deg');
+   }}
+   onPointerUp={finishSwipe} onPointerCancel={finishSwipe} onLostPointerCapture={e=>{if(e.target===e.currentTarget)finishSwipe(e)}}
+   onKeyDown={e=>{if(mobile&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();moveSlide(e.key==='ArrowLeft'?-1:1)}}}>
+   {mobile&&[-1,1].map(side=>shown[slide+side]&&<div key={side} aria-hidden="true" className="edge-art" style={{'--side':side} as React.CSSProperties} onClick={()=>moveSlide(side)}><img draggable={false} alt="" loading="lazy" src={'/media/'+shown[slide+side].id+'.webp'}/></div>)}
+   {shown.map((p,i)=><article key={p.id} style={mobile&&slide===i?{animation:"ayEnter .32s ease-out"}:undefined} className={"project-wrap "+(slide===i?"current":"")}><a className="project-card" href={"/projects/"+p.id+"/"}><div className="project-image project-concept"><ProjectArt project={p}/><span>3D CONCEPT ILLUSTRATION</span></div><div className="card-content"><span className="category">{p.category} · {p.status}</span><h3>{p.title}</h3><p>{p.summary}</p><div className="project-bottom"><span>{p.tags.slice(0,2).join(" / ")}</span><strong>View details</strong></div></div></a><a className="repo" href={repo(p.id)} target="_blank" rel="noopener noreferrer" aria-label={"Open "+p.title+" on GitHub"}>GitHub ↗</a></article>)}</div>
+  <div className="deck-nav"><button className="outline" aria-label="Previous project" disabled={!slide} onClick={()=>moveSlide(-1)}>←</button>
+  <div className="swipe-dots" aria-hidden="true">{shown.map((p,i)=><i key={p.id} className={i===slide?'active':''}/>)}</div>
+  <span aria-live="polite">{slide+1} / {shown.length}</span>
+  <button className="outline" aria-label="Next project" disabled={slide>=shown.length-1} onClick={()=>moveSlide(1)}>→</button></div>
+  {shown.length>1&&<p className="swipe-tip">↔　Swipe or drag to explore</p>}</section>
   <section id="skills" className="section skills-section"><div className="section-heading reveal"><div><span className="eyebrow">INTERACTIVE ELECTRONICS LAB</span><h2>Explore my <em>skills.</em></h2></div><p>Explore six connected engineering domains through a 3D circuit board. Select an electronic device to reveal the related skills and technologies.</p></div><div className="skills-layout"><Universe selected={selectedSkill} onSelect={setSelectedSkill}/><div className="skill-info"><div className="skill-select">{skills.map((s,i)=><button key={s.title} style={{"--domain":s.color} as React.CSSProperties} aria-pressed={selectedSkill===i} className={selectedSkill===i?"selected":""} onClick={()=>setSelectedSkill(i)}><i/>{s.title}</button>)}</div><div className="skill-detail" aria-live="polite"><span className="eyebrow">{skills[selectedSkill].sub}</span><h3>{skills[selectedSkill].title}<span>.</span></h3><p>{skills[selectedSkill].desc}</p><div className="tags">{skills[selectedSkill].items.map(x=><span key={x}>{x}</span>)}</div>{selectedSkill<4?<a className="dark-link related" href={"/projects/"+["robot","home","robot","esp"][selectedSkill]+"/"}>View {projects.find(p=>p.id===["robot","home","robot","esp"][selectedSkill])?.title}</a>:<a className="related" href="#future" onClick={()=>{const d=document.querySelector<HTMLDetailsElement>(".plans");if(d)d.open=true}}>View planned work</a>}</div></div></div></section>
   <section id="journey" className="section journey-section"><div className="section-heading reveal"><div><span className="eyebrow">PROFESSIONAL JOURNEY</span><h2>Always <em>building.</em></h2></div><p>From classroom fundamentals to practical robotics and embedded systems.</p></div><div className="timeline"><article><span>2021 — 2025</span><div><h3>B.Tech — ECE</h3><strong>Siddhartha Institute of Engineering and Technology</strong><p>Engineering foundations in electronics, communication and embedded systems.</p></div></article><article><span>OCT 2024</span><div><h3>Digital Intermediate Job Simulation</h3><strong>Ford via Forage</strong><p>Completed tasks on analog sensors and microcontroller programming.</p></div></article><article><span>SEP 2025 — APR 2026</span><div><h3>Robotics Trainer</h3><strong>Leap Robots LLP</strong><p>Set up robotics demonstrations, documented circuit and firmware exercises, and guided hardware and software troubleshooting.</p></div></article><article><span>CURRENT LEARNING</span><div><h3>Embedded software development</h3><strong>Emertxe training & self-directed learning</strong><p>Strengthening C, Linux, data structures, real-time systems and low-level programming.</p></div></article></div><a className="outline" href="/resume/">Read professional résumé</a></section>
   <Credentials/><section id="future" className="section future"><div className="section-heading reveal"><div><span className="eyebrow">NEXT IN THE LAB</span><h2>The next <em>challenge.</em></h2></div><p>What I plan to build next.</p></div><details className="plans"><summary>Explore six planned projects</summary><div className="future-grid">{[["Real-Time Firmware","STM32 + FreeRTOS","Task scheduling and hardware interfaces"],["Linux Device Driver","Kernel modules","Character driver and GPIO"],["Automotive CAN","CAN protocol","ECU messaging and diagnostics"],["Custom Bootloader","Flash + UART","Firmware update verification"],["Embedded IoT Monitor","Sensor telemetry","Logging and fault detection"],["AI Vlogging Robot","Robotics + vision","Person tracking and camera control"]].map(([title,sub,desc])=><div key={title}><span>{sub}</span><h3>{title}</h3><p>{desc}</p></div>)}</div></details></section>
