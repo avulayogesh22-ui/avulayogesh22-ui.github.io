@@ -1,6 +1,6 @@
 import {build} from 'esbuild';
 import {cpSync,copyFileSync} from 'node:fs';
-cpSync('public','dist',{recursive:true});
+cpSync('public','dist',{recursive:true,filter:path=>!path.endsWith('-logic.png')});
 copyFileSync('style.css','dist/style.css');
 const common={bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}};
 await build({...common,entryPoints:['client.tsx'],outfile:'dist/site.js',minify:true});

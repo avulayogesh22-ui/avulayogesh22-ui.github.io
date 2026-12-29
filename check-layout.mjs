@@ -59,6 +59,14 @@ for(const file of readdirSync(root+'/firmware').filter(f=>f.endsWith('.c'))){
     assert.ok([0,1].includes(result.status) && result.stdout.includes(expected), file+' '+test);
   }
 }
+for(const id of [...Object.keys(cases),'humanoid']){
+ const html=readFileSync(root+'/projects/'+id+'/index.html','utf8');
+ assert.equal(html.split('<h2>Programming logic</h2>').length,2,id);
+ assert.ok(!/LeapCodex|logic-image|-logic\.png|<h2>Control logic<\/h2>/i.test(html),id);
+ assert.ok(html.includes('/firmware/'+id+'.c'),id);
+ const source=html.match(/<code>([\s\S]*?)<\/code>/)[1].replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&quot;','"').replaceAll('&#x27;',"'").replaceAll('&amp;','&');
+ assert.equal(source.trim(),readFileSync(root+'/firmware/'+id+'.c','utf8').trim(),id);
+}
 const server=createServer((req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
   const file=resolve(root,'.'+path+(path.endsWith('/')?'index.html':''));
@@ -122,6 +130,7 @@ try{
   assert.equal(await page.locator('input[type=tel]').evaluate(e=>e.required),false);
   const expanded=await layout();
   await page.goto(origin+'/projects/robot/');
+  assert.equal(await page.locator('#programming-logic pre code').count(),1);
   await test('.firmware summary');
   const robot=await layout();
   await page.getByText('Test timeout',{exact:true}).click();

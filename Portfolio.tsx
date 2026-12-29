@@ -1,4 +1,5 @@
 "use client";
+import {code} from "./code";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {repo} from "./repos";import credentials from "./credentials.json";
 import Universe from "./Universe";
@@ -25,9 +26,9 @@ function ProjectDialog({project,close}:{project:Project;close:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const el=dialog.current;if(el&&!el.open)el.showModal();const prev=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=prev}},[]);
  const [tab,setTab]=useState("Overview");
- return <dialog className="project-dialog" ref={dialog} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}><div className="dialog-inner"><div className="dialog-head"><span className="eyebrow">{project.category} / {project.status}</span><button className="close" onClick={close} aria-label="Close project details">×</button></div><h2>{project.title}<span>.</span></h2><p>{project.summary}</p><a className="outline case-link" href={"/projects/"+project.id+"/"}>Open full project page</a><div className="tabs">{["Overview",...(project.logic?["Code logic"]:[]),...(project.demo?["Simulation"]:[]),"Next iteration"].map(t=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</div>
+ return <dialog className="project-dialog" ref={dialog} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}><div className="dialog-inner"><div className="dialog-head"><span className="eyebrow">{project.category} / {project.status}</span><button className="close" onClick={close} aria-label="Close project details">×</button></div><h2>{project.title}<span>.</span></h2><p>{project.summary}</p><a className="outline case-link" href={"/projects/"+project.id+"/"}>Open full project page</a><div className="tabs">{["Overview","Programming logic",...(project.demo?["Simulation"]:[]),"Next iteration"].map(t=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</div>
  {tab==="Overview"&&<><div className="detail-concept"><ProjectArt project={project}/><span>3D CONCEPT ILLUSTRATION · NOT A PROTOTYPE PHOTO</span></div>{project.image&&<div className="detail-images">{project.image?<img src={project.image} alt={project.title+" prototype"}/>:<Chip/>}{project.images?.map((src,i)=><img loading="lazy" src={src} key={src} alt={project.title+" prototype view "+(i+2)}/>)}</div>}<div className="tags">{project.tags.map(t=><span key={t}>{t}</span>)}</div><h3>Working principle</h3><ol className="working">{project.steps.map(s=><li key={s}>{s}</li>)}</ol><p className="note">{project.note}</p></>}
- {tab==="Code logic"&&<><h3>Original LeapCodex block program</h3><img className="logic-image" src={project.logic} alt={project.title+" LeapCodex programming blocks"}/><p className="note">{project.note}</p></>}
+ {tab==="Programming logic"&&<div className="firmware"><pre tabIndex={0} aria-label={project.title+" C source"}><code>{code[project.id]}</code></pre><a className="primary" download href={"/firmware/"+project.id+".c"}>Download {project.id}.c</a></div>}
  {tab==="Simulation"&&project.demo&&<><Simulation type={project.demo}/><p className="note">{project.note}</p></>}
  {tab==="Next iteration"&&<><h3>Proposed technical improvements</h3><p>{project.upgrade}</p><p className="note">This is a planned upgrade, not a claim of completed development.</p></>}
  </div></dialog>
@@ -59,7 +60,7 @@ return <section id="credentials" className="section"><div className="section-hea
 </div>
 <div className="activity-list"><article><span>NSIC training</span><div>
   <h4>Embedded Systems &amp; IoT</h4><p>I started training in Arduino sensor interfacing, automation and industrial IoT.</p>
-  <a href="/projects/robot/">Explore my robot’s control logic ↗</a>
+  <a href="/projects/robot/#programming-logic">Explore my robot’s programming logic ↗</a>
 </div></article></div>
 <a className="outline" href={LINKEDIN+"recent-activity/all/"} target="_blank" rel="noreferrer">Browse my LinkedIn posts ↗</a>
 </section>}
