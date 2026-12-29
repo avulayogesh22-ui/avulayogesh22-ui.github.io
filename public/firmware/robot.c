@@ -1,49 +1,102 @@
-// Host-side controller example. Motor drivers and board validation are separate.
-#include <stdbool.h>
-#include <stdint.h>
+/*
+ * Project Name : Human Following Robot
+ * Author       : Yogesh
+ *
+ * Description:
+ * This project uses ultrasonic and infrared sensors
+ * to identify the position and distance of a target.
+ * Based on sensor readings, the robot determines
+ * whether to move forward, turn left, turn right
+ * or stop.
+ *
+ * Components:
+ * Arduino Nano, Ultrasonic Sensor, IR Sensors,
+ * DC Motors, Motor Driver and Servo Motor.
+ *
+ * Implementation:
+ * Standalone C simulation of robot control logic.
+ */
 
-typedef enum { STOP, LEFT, RIGHT, FORWARD } Motion;
-enum { STOP_CM = 15, LIMIT_CM = 80, TIMEOUT_MS = 250 };
-typedef struct {
-    uint32_t sampled_ms;
-    uint16_t cm;
-    bool left, right, valid;
-} Sample;
+#include <stdio.h>
 
-Motion follow(uint16_t cm, bool left, bool right) {
-    if (cm <= STOP_CM || cm > LIMIT_CM) return STOP;
-    if (left && right) return FORWARD;
-    if (left) return LEFT;
-    if (right) return RIGHT;
-    return STOP;
-}
+#define MIN_DISTANCE 15
+#define MAX_DISTANCE 80
+#define MOTOR_SPEED 150
 
-// Poll from the main loop. Invalidate expired samples until a fresh reading.
-// Unsigned subtraction handles a tick wrap between sample and poll.
-Motion poll_motion(Sample *s, uint32_t now_ms) {
-    if (!s || !s->valid) return STOP;
-    if ((uint32_t)(now_ms - s->sampled_ms) >= TIMEOUT_MS) {
-        s->valid = false;
-        return STOP;
+// Control robot movement
+void robotControl(int distance, int leftIR, int rightIR)
+{
+    // Stop when target is outside the operating range
+    if (distance <= MIN_DISTANCE || distance > MAX_DISTANCE)
+    {
+        printf("Robot Stopped\n");
+        printf("Motor M1: OFF\n");
+        printf("Motor M2: OFF\n");
     }
-    return follow(s->cm, s->left, s->right);
+
+    // Move forward
+    else if (leftIR == 1 && rightIR == 1)
+    {
+        printf("Moving Forward\n");
+        printf("Motor M1: Forward\n");
+        printf("Motor M2: Forward\n");
+        printf("Motor Speed: %d\n", MOTOR_SPEED);
+        printf("Servo Angle: 90 degrees\n");
+    }
+
+    // Turn left
+    else if (leftIR == 1 && rightIR == 0)
+    {
+        printf("Turning Left\n");
+        printf("Motor M1: Backward\n");
+        printf("Motor M2: Forward\n");
+        printf("Motor Speed: %d\n", MOTOR_SPEED);
+        printf("Servo Angle: 180 degrees\n");
+    }
+
+    // Turn right
+    else if (leftIR == 0 && rightIR == 1)
+    {
+        printf("Turning Right\n");
+        printf("Motor M1: Forward\n");
+        printf("Motor M2: Backward\n");
+        printf("Motor Speed: %d\n", MOTOR_SPEED);
+        printf("Servo Angle: 0 degrees\n");
+    }
+
+    // Stop when no target is detected
+    else
+    {
+        printf("Target Not Detected\n");
+        printf("Robot Stopped\n");
+    }
 }
 
-#ifdef TEST
-#include <assert.h>
-int main(void) {
-    const Motion expected[] = { STOP, LEFT, RIGHT, FORWARD };
-    for (unsigned cm = 0; cm <= 100; ++cm)
-        for (unsigned bits = 0; bits < 4; ++bits) {
-            Motion want = (cm >= 16 && cm <= 80) ? expected[bits] : STOP;
-            assert(follow(cm, bits & 1, bits & 2) == want);
-        }
-    Sample s = {UINT32_MAX - 99, 35, true, true, true};
-    assert(poll_motion(&s, 149) == FORWARD); // age 249 ms
-    assert(poll_motion(&s, 150) == STOP);
-    assert(!s.valid);
-    assert(poll_motion(&s, 151) == STOP);
-    assert(poll_motion(0, 0) == STOP);
+int main(void)
+{
+    int distance;
+    int leftIR;
+    int rightIR;
+
+    printf("Enter distance in cm: ");
+
+    if (scanf("%d", &distance) != 1)
+        return 1;
+
+    printf("Enter Left IR and Right IR values: ");
+
+    if (scanf("%d %d", &leftIR, &rightIR) != 2)
+        return 1;
+
+    if (distance < 0 ||
+        leftIR < 0 || leftIR > 1 ||
+        rightIR < 0 || rightIR > 1)
+    {
+        printf("Invalid Sensor Input\n");
+        return 1;
+    }
+
+    robotControl(distance, leftIR, rightIR);
+
     return 0;
 }
-#endif

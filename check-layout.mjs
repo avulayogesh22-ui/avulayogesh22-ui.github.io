@@ -3,12 +3,61 @@ import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
 import { readFileSync, appendFileSync, readdirSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 const root=resolve('dist');
+const cases={
+  "robot": [
+    "30 1 1|Moving Forward",
+    "15 1 1|Robot Stopped",
+    "81 0 1|Robot Stopped",
+    "40 1 0|Turning Left",
+    "40 0 1|Turning Right",
+    "-1 1 1|Invalid Sensor Input"
+  ],
+  "home": [
+    "350 5 1 0|Light: ON",
+    "800 20 0 3|Light: ON",
+    "1024 20 0 0|Invalid Input"
+  ],
+  "solar": [
+    "1 500 100|Towards East",
+    "1 100 500|Towards West",
+    "1 140 100|Maintaining",
+    "1 1024 20|Invalid Sensor"
+  ],
+  "esp": [
+    "1 1 1 1 ON 10|Status: ON",
+    "0 1 1 1 ON 10|Disconnected",
+    "1 0 1 1 ON 10|Unauthorized",
+    "1 1 1 1 ON 5001|Expired"
+  ],
+  "aquarium": [
+    "1 10 20 1 15|NORMAL",
+    "1 10 20 1 9|LOW",
+    "1 10 20 1 21|HIGH",
+    "1 10 20 0 15|Fault"
+  ],
+  "parking": [
+    "2 2 1 5 1 3|Available Slots: 1",
+    "2 0 1 5 3|Parking Full",
+    "2 1 1 5 0|Gate Closure Withheld"
+  ],
+  "light": [
+    "1 39 0 0|Light: ON",
+    "1 51 0 0|Light: OFF",
+    "1 70 1 1|Light: ON",
+    "1 101 0 0|Invalid Input"
+  ]
+};
 for(const file of readdirSync(root+'/firmware').filter(f=>f.endsWith('.c'))){
   execFileSync('gcc',['-std=c11','-DTEST','-Wall','-Wextra','-Werror',root+'/firmware/'+file,'-o','./check-c']);
-  execFileSync('./check-c');
+  if(file==='humanoid.c') execFileSync('./check-c');
+  else for(const test of cases[file.slice(0,-2)]){
+    const [input,expected]=test.split('|');
+    const result=spawnSync('./check-c',{input:input+'\n',encoding:'utf8',timeout:3000});
+    assert.ok([0,1].includes(result.status) && result.stdout.includes(expected), file+' '+test);
+  }
 }
 const server=createServer((req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
